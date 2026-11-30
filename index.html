@@ -2123,7 +2123,20 @@ async function akey() {
   });
   /* پنل مدیر */
   const ac=$('adminCard');let cur='';
-  async function adm(op,extra){const k=akey();if(!k)throw new Error('رمز وارد نشد');const r=await j('/chat/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Key':k},body:JSON.stringify(Object.assign({op},extra||{}))});if(r.error==='unauthorized')sessionStorage.removeItem('gl_adm');return r}
+  async function adm(op,extra){async function adm(op, extra) {
+  const k = await akey();
+  if (!k) throw new Error('رمز معتبر وارد نشد');
+  const r = await j('/chat/admin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Key': k },
+    body: JSON.stringify(Object.assign({ op }, extra || {}))
+  });
+  if (r.error === 'unauthorized' || r.error === 'رمز اشتباه است') {
+    sessionStorage.removeItem('gl_adm');
+    localStorage.removeItem('gl_isadm');
+  }
+  return r;
+}
   async function admList(){
     ac.style.display='';ac.replaceChildren(mk('h3','','👑 پنل مدیر'));cur='';
     try{const r=await adm('list');if(r.error){ac.append(mk('div','sub',r.error));return}

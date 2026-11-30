@@ -2012,10 +2012,30 @@ function setSub(k,v){
     b.addEventListener('click',async()=>{
       if(!sel.scan.length||!sel.scalp.length){msg.textContent='برای هر موتور دست‌کم یک ارز انتخاب کن.';return}
       ls.set('sel_scan',sel.scan.join(','));ls.set('sel_scalp',sel.scalp.join(','));msg.textContent='ذخیره شد...';
-      const px=PX();let k=(sessionStorage.getItem('gl_adm')||'').trim();if(!k&&localStorage.getItem('gl_isadm')==='1'){k=(prompt('رمز مدیر برای همگام‌سازی تلگرام (اختیاری):')||'').trim();if(k)sessionStorage.setItem('gl_adm',k)}
-      if(px&&k){try{const r=await fetch(px+'/coins?scan='+sel.scan.join(',')+'&scalp='+sel.scalp.join(','),{headers:{'X-Key':k}});msg.textContent=r.ok?'روی سرور و تلگرام هم اعمال شد ✓':'ذخیره‌ی سروری نشد (رمز مدیر درست نیست؟)'}catch(e){msg.textContent='سرور پاسخ نداد؛ فقط روی این دستگاه ذخیره شد.'}}
-      else msg.textContent='روی این دستگاه ذخیره شد. (برای تلگرام، آدرس Worker و کلید اعلان را در تنظیمات بنویس.)';
-      setTimeout(()=>location.reload(),1200)});
+      const px=PX();let k=(sessionStorage.getItem('gl_adm')||'').trim();
+      if(!k&&localStorage.getItem('gl_isadm')==='1'){
+        k=(prompt('رمز مدیر برای همگام‌سازی تلگرام (اختیاری):')||'').trim();
+      }
+      if(px&&k){
+        try{
+          const r=await fetch(px+'/coins?scan='+encodeURIComponent(sel.scan.join(','))+'&scalp='+encodeURIComponent(sel.scalp.join(',')),{headers:{'X-Key':k}});
+          if(r.ok){
+            sessionStorage.setItem('gl_adm',k);
+            localStorage.setItem('gl_isadm','1');
+            msg.textContent='روی سرور و تلگرام هم اعمال شد ✓';
+          }else{
+            sessionStorage.removeItem('gl_adm');
+            localStorage.removeItem('gl_isadm');
+            msg.textContent='ذخیره‌ی سروری نشد (رمز مدیر درست نیست)';
+          }
+        }catch(e){
+          msg.textContent='سرور پاسخ نداد؛ فقط روی این دستگاه ذخیره شد.';
+        }
+      }else{
+        msg.textContent='روی این دستگاه ذخیره شد. (برای تلگرام، آدرس Worker و کلید اعلان را در تنظیمات بنویس.)';
+      }
+      setTimeout(()=>location.reload(),1200);
+    });
     row.append(b);cc.append(row,msg);
     const tc=mk('div','card');tc.id='themeCard';tc.append(mk('h3','','🎨 ظاهر'));
     const grp=(title,items,get,set)=>{const w=mk('div','');w.style.marginTop='10px';w.append(mk('div','sub',title));const r=mk('div','');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
@@ -2026,12 +2046,35 @@ function setSub(k,v){
       grp('فونت',FN.map((f,i)=>({label:f[0],v:i})),()=>S.f,v=>S.f=v),
       grp('اندازه‌ی نوشته',SZ.map(z=>({label:z[0],v:z[1]})),()=>S.z,v=>S.z=v));
     const adm=mk('button','btnx','ورود مدیر');adm.style.marginTop='14px';
-    adm.addEventListener('click',async()=>{const k=prompt('رمز مدیر:');if(!k)return;const px=PX();let uid=localStorage.getItem('gl_uid');if(!uid||uid.length<12){uid=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');localStorage.setItem('gl_uid',uid)}
+    adm.addEventListener('click',async()=>{
+      const k=(prompt('رمز مدیر:')||'').trim();
+      if(!k)return;
+      const px=PX();
+      let uid=localStorage.getItem('gl_uid');
+      if(!uid||uid.length<12){
+        uid=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+        localStorage.setItem('gl_uid',uid);
+      }
       if(!px){alert('آدرس Worker تنظیم نشده. اول آن را در بخش «تنظیمات» همین صفحه بنویس، صفحه را تازه کن و دوباره امتحان کن.');return}
-      try{const r=await(await fetch(px+'/lic/admin?uid='+encodeURIComponent(uid),{headers:{'X-Key':k}})).json();if(r.admin){sessionStorage.setItem('gl_adm',k);localStorage.setItem('gl_isadm','1');alert('ورود مدیر انجام شد');location.reload()}else alert(r.error||'ناموفق')}catch(e){alert('به Worker وصل نشد. آدرس را چک کن: '+px+'\n(باید با https شروع شود، آخرش / نباشد و Worker دیپلوی شده باشد.)')}});
+      try{
+        const res=await fetch(px+'/lic/admin?uid='+encodeURIComponent(uid),{headers:{'X-Key':k}});
+        const r=await res.json().catch(()=>({}));
+        if(res.ok&&r&&r.admin===true){
+          sessionStorage.setItem('gl_adm',k);
+          localStorage.setItem('gl_isadm','1');
+          alert('ورود مدیر انجام شد');
+          location.reload();
+        }else{
+          sessionStorage.removeItem('gl_adm');
+          localStorage.removeItem('gl_isadm');
+          alert(r.error||'رمز مدیر اشتباه است یا دسترسی تایید نشد');
+        }
+      }catch(e){
+        alert('به Worker وصل نشد. آدرس را چک کن: '+px+'\n (باید با https شروع شود، آخرش / نباشد و Worker دیپلوی شده باشد.)');
+      }
+    });
     dash.append(cc,tc,adm);
   }
-  cards();
   /* ---------- پیشنهاد طلایی ---------- */
   const GD={last:{},scan:{},scalp:{}};
   function beepGold(){const c=audioCtx();if(!c)return;try{[784,988,1175,1568,1976,1568,1976,2349].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;const t=c.currentTime+i*.16;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.32)})}catch(e){}}

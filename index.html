@@ -2086,22 +2086,25 @@ async function verifyAdminKey(key) {
   return r.ok && !d.error && Array.isArray(d.list);
 }
 async function akey() {
-  let k = sessionStorage.getItem('gl_adm') || '';
-  if (!k) {
-    const entered = (prompt('رمز مدیر:') || '').trim();
-    if (!entered) return '';
-    const ok = await verifyAdminKey(entered);
-    if (!ok) {
-      sessionStorage.removeItem('gl_adm');
-      localStorage.removeItem('gl_isadm');
-      alert('رمز مدیر اشتباه است یا دسترسی تایید نشد.');
-      return '';
-    }
-    sessionStorage.setItem('gl_adm', entered);
-    localStorage.setItem('gl_isadm', '1');
-    k = entered;
+  const existing = (sessionStorage.getItem('gl_adm') || '').trim();
+  if (existing) {
+    const okExisting = await verifyAdminKey(existing);
+    if (okExisting) return existing;
+    sessionStorage.removeItem('gl_adm');
+    localStorage.removeItem('gl_isadm');
   }
-  return k;
+  const entered = (prompt('رمز مدیر:') || '').trim();
+  if (!entered) return '';
+  const ok = await verifyAdminKey(entered);
+  if (!ok) {
+    sessionStorage.removeItem('gl_adm');
+    localStorage.removeItem('gl_isadm');
+    alert('رمز مدیر اشتباه است یا تایید نشد.');
+    return '';
+  }
+  sessionStorage.setItem('gl_adm', entered);
+  localStorage.setItem('gl_isadm', '1');
+  return entered;
 }
   async function j(path,opt){const a=API();if(!a)throw new Error('آدرس Worker تنظیم نشده');const r=await fetch(a+path,opt);return r.json()}
   const box=$('chatBox'),inp=$('chatIn'),st=$('chatSt'),dot=document.createElement('i');dot.className='dt';dot.id='chatDot';

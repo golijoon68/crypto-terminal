@@ -2073,8 +2073,36 @@ function setSub(k,v){
   const API=()=>((typeof GL_API!=='undefined'&&GL_API)||ls.get('proxy')||'').trim().replace(/\/+$/,'');
   const uid=()=>localStorage.getItem('gl_uid')||'';
   const fmtT=t=>new Date(t).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-  const isAdm=()=>localStorage.getItem('gl_isadm')==='1';
-  const akey=()=>{let k=sessionStorage.getItem('gl_adm')||'';if(!k){k=prompt('رمز مدیر:')||'';if(k)sessionStorage.setItem('gl_adm',k)}return k};
+  const isAdm = () => localStorage.getItem('gl_isadm') === '1' && !!sessionStorage.getItem('gl_adm');
+async function verifyAdminKey(key) {
+  const a = API();
+  if (!a || !key) return false;
+  const r = await fetch(a + '/chat/admin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Key': key },
+    body: JSON.stringify({ op: 'list' })
+  });
+  const d = await r.json().catch(() => ({}));
+  return r.ok && !d.error && Array.isArray(d.list);
+}
+async function akey() {
+  let k = sessionStorage.getItem('gl_adm') || '';
+  if (!k) {
+    const entered = (prompt('رمز مدیر:') || '').trim();
+    if (!entered) return '';
+    const ok = await verifyAdminKey(entered);
+    if (!ok) {
+      sessionStorage.removeItem('gl_adm');
+      localStorage.removeItem('gl_isadm');
+      alert('رمز مدیر اشتباه است یا دسترسی تایید نشد.');
+      return '';
+    }
+    sessionStorage.setItem('gl_adm', entered);
+    localStorage.setItem('gl_isadm', '1');
+    k = entered;
+  }
+  return k;
+}
   async function j(path,opt){const a=API();if(!a)throw new Error('آدرس Worker تنظیم نشده');const r=await fetch(a+path,opt);return r.json()}
   const box=$('chatBox'),inp=$('chatIn'),st=$('chatSt'),dot=document.createElement('i');dot.className='dt';dot.id='chatDot';
   const cb=document.querySelector('#tabs [data-t="chat"]');if(cb)cb.append(dot);

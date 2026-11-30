@@ -2123,7 +2123,7 @@ async function akey() {
   });
   /* پنل مدیر */
   const ac=$('adminCard');let cur='';
-  async function adm(op,extra){async function adm(op, extra) {
+ async function adm(op, extra) {
   const k = await akey();
   if (!k) throw new Error('رمز معتبر وارد نشد');
   const r = await j('/chat/admin', {
@@ -2131,9 +2131,10 @@ async function akey() {
     headers: { 'Content-Type': 'application/json', 'X-Key': k },
     body: JSON.stringify(Object.assign({ op }, extra || {}))
   });
-  if (r.error === 'unauthorized' || r.error === 'رمز اشتباه است') {
+  if (!r || r.error || r.ok === false) {
     sessionStorage.removeItem('gl_adm');
     localStorage.removeItem('gl_isadm');
+    throw new Error((r && r.error) || 'رمز مدیر اشتباه است');
   }
   return r;
 }

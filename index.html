@@ -474,6 +474,7 @@ h1 span{display:flex;flex-direction:column;gap:3px}
 <script>
 /* ① آدرس Worker برای همه‌ی کاربران ثابت است؛ کاربر لازم نیست چیزی تنظیم کند */
 const GL_API="https://golbit-api.golijoon68.workers.dev";
+  try{if(!sessionStorage.getItem(“gl_adm”))localStorage.removeItem(“gl_isadm”)}catch(e){}
 const GL_V="v14.5";
 (function(){const seen=new Set();addEventListener("error",e=>{try{const m=String(e.message||"").slice(0,140);if(!m||/Script error|ResizeObserver/i.test(m)||seen.size>=3||seen.has(m))return;seen.add(m);fetch(GL_API+"/report",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({m:m+" @"+(e.lineno||""),l:(localStorage.getItem("gl_uid")||"").slice(0,6),v:GL_V})}).catch(()=>{})}catch(x){}})})();
 </script>

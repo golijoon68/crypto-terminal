@@ -411,6 +411,20 @@ function renderQuantHud() {
     </div>
   `;
 
+  if (res.signal === 'NO_TRADE' && typeof window.glRenderTriggerBox === 'function') {
+    const minC = LBANK_CFG.minConfidence || 68;
+    const score = Math.round(res.confidenceScore || 0);
+    const pts = Number.isFinite(Number(res.pointsToTrigger)) ? Number(res.pointsToTrigger) : Math.max(0, minC - score);
+    const firstBadGate = (res.gates || []).find((g) => !g.ok);
+    const topBlocker = res.topBlocker || (firstBadGate ? `${firstBadGate.name}${firstBadGate.detail ? ' (' + firstBadGate.detail + ')' : ''}` : (res.reasonsAgainst && res.reasonsAgainst[0]) || null);
+    html += window.glRenderTriggerBox({
+      ...res,
+      confidenceScore: score,
+      pointsToTrigger: pts,
+      topBlocker,
+      nearTrigger: res.nearTrigger === true || (pts > 0 && pts <= 10),
+    });
+  }
   if (activeList.length > 1) {
     html += '<div class="qhud-tabs">' + activeList.map((x) =>
       `<button type="button" class="qhud-tab ${x.sym === sym ? 'on' : ''}" data-qpick="${x.sym}">${x.sym.replace('USDT', '')} ${x.res.signal === 'LONG' ? '▲' : '▼'} ${Math.round(x.res.confidenceScore)}</button>`

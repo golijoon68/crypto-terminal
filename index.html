@@ -2944,6 +2944,66 @@ async function akey() {
 })();
 </script>
   <script type="module" src="golibit-bridge.js?v=14"></script>
+  <script>
+(function(){
+  // ۱. ساخت کادر جمله وضعیت بازار بالای صفحه
+  function ensureBanner(){
+    let el = document.getElementById('gl-market-banner');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'gl-market-banner';
+    el.style.cssText = 'margin:10px 0 12px;padding:10px 14px;border-radius:12px;background:rgba(91,140,255,0.12);border:1px solid rgba(91,140,255,0.35);color:#e8eefc;font-size:13px;line-height:1.6;display:none;align-items:center;gap:8px;';
+    const host = document.getElementById('tp-dash') || document.body;
+    host.prepend(el);
+    return el;
+  }
+
+  // ۲. خواندن جمله وضعیت بازار از Worker
+  async function refreshMarketBanner(){
+    try {
+      const px = (typeof PX === 'function' ? PX() : (localStorage.getItem('gl_px') || '')).trim();
+      if (!px) return;
+      const res = await fetch(px + '/engine/status');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.marketBanner) {
+        const el = ensureBanner();
+        el.textContent = '🧭 وضعیت بازار: ' + data.marketBanner;
+        el.style.display = 'flex';
+      }
+    } catch (_) {}
+  }
+
+  // ۳. تابع ساخت نوار «فاصله تا ماشه + مانع اصلی + هشدار نزدیکی» برای کارت ارزها
+  window.glRenderTriggerBox = function(sig){
+    if (!sig || sig.signal === 'LONG' || sig.signal === 'SHORT') return '';
+    const pts = Number(sig.pointsToTrigger);
+    if (!Number.isFinite(pts)) return '';
+    const score = Number(sig.confidenceScore) || 0;
+    const target = score + pts;
+    const pct = target > 0 ? Math.min(100, Math.max(5, Math.round((score / target) * 100))) : 0;
+    const near = sig.nearTrigger === true || (pts > 0 && pts <= 10);
+    const blocker = sig.topBlocker ? `<div style="margin-top:4px;font-size:11px;color:#ffb454;">🚧 مانع اصلی: ${sig.topBlocker}</div>` : '';
+    const badge = near ? `<span style="background:#f59e0b;color:#111;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:700;">در کمین سیگنال ⚡</span>` : '';
+
+    return `
+      <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${near ? 'rgba(245,158,11,0.5)' : 'rgba(255,255,255,0.08)'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:5px;">
+          <span>🎯 ${pts} امتیاز تا ماشه</span>
+          ${badge}
+        </div>
+        <div style="height:6px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:${near ? '#f59e0b' : '#5b8cff'};transition:width .3s;"></div>
+        </div>
+        ${blocker}
+      </div>
+    `;
+  };
+
+  setTimeout(refreshMarketBanner, 1500);
+  setInterval(refreshMarketBanner, 60000);
+})();
+</script>
 </body>
 
 </html>

@@ -1063,7 +1063,7 @@ const SCAN=pickSel('sel_scan',['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT'
 const TAGS=[[/رنج/,'↔ رنج'],[/رژیم/,'↔ بازار رنج'],[/اشباع/,'🔥 اشباع'],[/حد ضرر منطقی|ورود دیر/,'📏 SL دور'],[/مقاومت|حمایت|سطح/,'🧱 نزدیک سطح'],[/مستقل/,'🔗 بدون تأیید'],[/کارمزد/,'💸 کارمزد>حرکت'],[/ریسک به ریوارد/,'⚖ RR کم'],[/داده/,'⚠ بدون داده'],[/نوسان خیلی کم/,'😴 نوسان کم'],[/نوسان بیش/,'🌪 نوسان زیاد'],[/پریده|تعقیب/,'⚡ تعقیب قیمت'],[/روند/,'⇅ روند ناهمسو'],[/قدرت سیگنال|امتیاز/,'📉 قدرت کم'],[/اسپرد/,'↔ اسپرد'],[/لغزش/,'🌊 لغزش'],[/قفل/,'⛔ قفل ریسک'],[/تازگی/,'⏳ داده کهنه'],[/جهش/,'⚡ جهش'],[/نوسان ۵دقیقه/,'🌪 نوسان'],[/جریان سفارش مخالف/,'↯ جریان مخالف'],[/مرحله/,'…']];
 function tagOf(r){if(!r)return['✓ تأیید','up'];for(const [re,t] of TAGS)if(re.test(r))return[t,'w'];return[String(r).slice(0,14),'w']}
 const chip=(t,c)=>mk('span','chip '+(c||''),t);
-const SC={min:65,busy:false,res:[],ts:0,fund:{},fundTs:0,err:null};
+const SC={min:75,busy:false,res:[],ts:0,fund:{},fundTs:0,err:null};
 const nm=x=>x.replace('USDT','');
 async function kl(sym,tf,n){
   const d=await JB(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${n}`);
@@ -1853,7 +1853,7 @@ function fireAlert(kind,sym,dir,score,s){
   try{
     if(riskState().locked)return;
     const k=kind+sym+dir,now=Date.now();if(AL.last[k]&&now-AL.last[k]<15*60000)return;
-    if(kind==='scalp'){if(score<65)return;AL.grp=AL.grp||{};if(AL.grp[dir]&&now-AL.grp[dir]<600000)return;AL.grp[dir]=now}
+    if(kind==='scalp'){if(score<75)return;AL.grp=AL.grp||{};if(AL.grp[dir]&&now-AL.grp[dir]<600000)return;AL.grp[dir]=now}
     AL.last[k]=now;
     const L=['🕒 ساعت تهران: '+hmT(),(kind==='scalp'?'نوع: اسکالپ ۱۰ تا ۲۰ دقیقه':'نوع: اسکنر فرصت معامله')+' | امتیاز '+fa(score)];
     if(s&&s.entry){
@@ -2748,7 +2748,7 @@ async function akey() {
         if(Number.isFinite(+r.thresholds.scalpMinScore)) window.GL_BRAIN.scalpMinScore=+r.thresholds.scalpMinScore;
         if(Number.isFinite(+r.thresholds.minConfidence)){
           window.GL_BRAIN.minConfidence=+r.thresholds.minConfidence;
-          if(typeof SC!=='undefined') SC.min=Math.max(60,Math.min(72,+r.thresholds.minConfidence-3));
+          if(typeof SC!=='undefined') SC.min=75;
         }
       }
       drawBrainChip();

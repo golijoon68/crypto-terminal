@@ -390,51 +390,73 @@
     }
   }
   try { if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot); } catch (e) { console.error('GolbitBrain:', e); }
-  /* --- ارتقای بصری و پویاسازی بج‌های «افراد آنلاین» و «آنلاین لحظه‌ای» --- */
+/* --- ارتقای بصری و پویاسازی بج‌های «افراد آنلاین» و «آنلاین لحظه‌ای» --- */
 (function initDynamicOnlineBadges() {
   var styleId = 'gb-dynamic-online-badges';
   if (!document.getElementById(styleId)) {
     var st = document.createElement('style');
     st.id = styleId;
     st.textContent =
-      '@keyframes gbRadarPing{0%{transform:scale(.85);opacity:.85}75%,100%{transform:scale(2.4);opacity:0}}' +
-      '@keyframes gbShimmer{0%{transform:translateX(140%) skewX(-20deg)}35%,100%{transform:translateX(-220%) skewX(-20deg)}}' +
-      '@keyframes gbCountBump{0%{transform:scale(1)}40%{transform:scale(1.16);box-shadow:0 0 18px rgba(56,189,248,.65)}100%{transform:scale(1)}}' +
-      '.gb-pill-live,.gb-pill-users{position:relative!important;overflow:hidden!important;display:inline-flex!important;align-items:center!important;gap:6px!important;padding:4px 11px!important;border-radius:999px!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease!important;cursor:default!important}' +
-      '.gb-pill-live{background:linear-gradient(135deg,rgba(6,78,59,.55),rgba(15,23,42,.85))!important;border:1px solid rgba(16,185,129,.45)!important;color:#a7f3d0!important;box-shadow:0 0 12px rgba(16,185,129,.18)!important}' +
-      '.gb-pill-users{background:linear-gradient(135deg,rgba(12,74,110,.55),rgba(15,23,42,.85))!important;border:1px solid rgba(56,189,248,.42)!important;color:#bae6fd!important;box-shadow:0 0 12px rgba(56,189,248,.16)!important}' +
-      '.gb-pill-live:hover,.gb-pill-users:hover{transform:translateY(-1px) scale(1.03)!important;box-shadow:0 4px 16px rgba(56,189,248,.3)!important}' +
-      '.gb-pill-live::after,.gb-pill-users::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:gbShimmer 5.5s infinite ease-in-out;pointer-events:none}' +
+      '@keyframes gbRadarPing{0%{transform:scale(.85);opacity:.9}75%,100%{transform:scale(2.5);opacity:0}}' +
+      '@keyframes gbShimmer{0%{transform:translateX(150%) skewX(-20deg)}35%,100%{transform:translateX(-230%) skewX(-20deg)}}' +
+      '@keyframes gbCountBump{0%{transform:scale(1)}40%{transform:scale(1.14);box-shadow:0 0 18px rgba(56,189,248,.65)}100%{transform:scale(1)}}' +
+      '.gb-pill-live,.gb-pill-users{position:relative!important;overflow:hidden!important;display:inline-flex!important;align-items:center!important;gap:6px!important;padding:4px 11px!important;border-radius:999px!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;transition:transform .25s ease,box-shadow .25s ease!important;white-space:nowrap!important}' +
+      '.gb-pill-live{background:linear-gradient(135deg,rgba(6,78,59,.62),rgba(15,23,42,.88))!important;border:1px solid rgba(16,185,129,.5)!important;color:#a7f3d0!important;box-shadow:0 0 12px rgba(16,185,129,.2)!important}' +
+      '.gb-pill-users{background:linear-gradient(135deg,rgba(12,74,110,.62),rgba(15,23,42,.88))!important;border:1px solid rgba(56,189,248,.48)!important;color:#bae6fd!important;box-shadow:0 0 12px rgba(56,189,248,.18)!important}' +
+      '.gb-pill-live:hover,.gb-pill-users:hover{transform:translateY(-1px) scale(1.03)!important;box-shadow:0 4px 16px rgba(56,189,248,.32)!important}' +
+      '.gb-pill-live::after,.gb-pill-users::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);animation:gbShimmer 5s infinite ease-in-out;pointer-events:none}' +
       '.gb-radar-dot{position:relative;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;flex-shrink:0;display:inline-block}' +
       '.gb-radar-dot::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:1.5px solid #34d399;animation:gbRadarPing 1.8s cubic-bezier(0,0,.2,1) infinite}' +
-      '.gb-users-ico{display:inline-flex;align-items:center;color:#38bdf8;filter:drop-shadow(0 0 4px rgba(56,189,248,.5))}' +
+      '.gb-users-ico{display:inline-flex;align-items:center;color:#38bdf8;filter:drop-shadow(0 0 4px rgba(56,189,248,.55));flex-shrink:0}' +
       '.gb-cnt-bump{animation:gbCountBump .55s cubic-bezier(.22,1,.36,1)}';
     document.head.appendChild(st);
   }
 
+  function findBadgeTarget(textNode) {
+    var el = textNode.parentElement;
+    if (!el || host.contains(el)) return null;
+    if (el.closest('.gb-pill-live, .gb-pill-users')) return el.closest('.gb-pill-live, .gb-pill-users');
+    var p = el.parentElement;
+    if (p && !host.contains(p) && p.tagName !== 'BODY' && p.tagName !== 'HEADER' && p.tagName !== 'NAV') {
+      var pr = p.getBoundingClientRect();
+      var ptxt = (p.textContent || '').trim();
+      if (pr.width > 0 && pr.width < 175 && pr.height > 0 && pr.height < 46 && ptxt.length <= 24) {
+        return p;
+      }
+    }
+    return el;
+  }
+
   function enhanceBadges() {
     if (!document.body) return;
-    var nodes = document.body.querySelectorAll('span, div, button, a');
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (host.contains(el) || el.children.length > 2) continue;
-      var rect = el.getBoundingClientRect();
-      if (rect.top < 0 || rect.top > 130 || rect.width === 0) continue;
-      var txt = (el.textContent || '').trim();
-      if (!txt || txt.length > 26) continue;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false), nd, targets = [];
+    while ((nd = w.nextNode())) {
+      var p = nd.parentElement;
+      if (!p || host.contains(p) || /^(SCRIPT|STYLE|TEXTAREA|INPUT|NOSCRIPT)$/.test(p.tagName)) continue;
+      var t = (nd.nodeValue || '').trim();
+      if (!t || t.indexOf('آنلاین') < 0 || t.length > 26) continue;
+      var box = findBadgeTarget(nd);
+      if (!box) continue;
+      var rect = box.getBoundingClientRect();
+      if (rect.top < 0 || rect.top > 140 || rect.width === 0) continue;
+      if (targets.indexOf(box) < 0) targets.push(box);
+    }
 
-      if (txt.indexOf('لحظه‌ای') >= 0 && txt.indexOf('آنلاین') >= 0) {
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      var fullTxt = (el.textContent || '').trim();
+      if (/لحظه[\s\u200c]*ای/.test(fullTxt)) {
         if (!el.classList.contains('gb-pill-live') || !el.querySelector('.gb-radar-dot')) {
-          el.classList.add('gb-pill-live');
-          var cleanLive = txt.replace(/[●•🟢]/g, '').trim();
+          var cleanLive = fullTxt.replace(/[●•🟢]/g, '').trim();
+          el.className = (el.className || '').replace(/\bgb-pill-users\b/g, '').trim() + ' gb-pill-live';
           el.innerHTML = '<span class="gb-radar-dot"></span><span>' + esc(cleanLive) + '</span>';
         }
-      } else if (txt.indexOf('آنلاین') >= 0 && /[0-9۰-۹]/.test(txt)) {
-        var digits = (txt.match(/[0-9۰-۹]+/) || [''])[0];
-        var cleanUsers = txt.replace(/[👥👤🟢●•]/g, '').trim();
-        if (!el.classList.contains('gb-pill-users') || !el.querySelector('.gb-users-txt')) {
-          var prevCnt = el.getAttribute('data-gb-cnt');
-          el.classList.add('gb-pill-users');
+      } else if (/[0-9۰-۹]/.test(fullTxt)) {
+        var digits = (fullTxt.match(/[0-9۰-۹]+/) || [''])[0];
+        var cleanUsers = fullTxt.replace(/[👥👤🟢●•]/g, '').trim();
+        var prevCnt = el.getAttribute('data-gb-cnt');
+        if (!el.classList.contains('gb-pill-users') || !el.querySelector('.gb-users-txt') || el.querySelectorAll('.gb-users-ico').length > 1) {
+          el.className = (el.className || '').replace(/\bgb-pill-live\b/g, '').trim() + ' gb-pill-users';
           el.setAttribute('data-gb-cnt', digits);
           el.innerHTML = '<span class="gb-users-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="gb-users-txt">' + esc(cleanUsers) + '</span>';
           if (prevCnt && prevCnt !== digits) {
@@ -442,7 +464,7 @@
             void el.offsetWidth;
             el.classList.add('gb-cnt-bump');
           }
-        } else if (digits && el.getAttribute('data-gb-cnt') !== digits) {
+        } else if (digits && prevCnt !== digits) {
           el.setAttribute('data-gb-cnt', digits);
           el.querySelector('.gb-users-txt').textContent = cleanUsers;
           el.classList.remove('gb-cnt-bump');

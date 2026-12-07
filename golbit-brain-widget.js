@@ -1,4 +1,4 @@
-/* GOLBIT Brain Widget v5.1 — حالت استاندارد + کپسول پویا فقط برای تعداد افراد آنلاین */
+/* GOLBIT Brain Widget v5 — تراز واکنش‌گرای آیکون مغز و دکمه مدیر در موبایل و دسکتاپ */
 (function () {
   'use strict';
   if (window.__gbBrain) return; window.__gbBrain = 1;
@@ -119,6 +119,7 @@
     if (el.textContent !== cssText) el.textContent = cssText;
   }
 
+  // تراز کردن دکمه «مدیر» گوشه پایین سمت چپ و افزودن فاصله امن به پایین صفحه
   function alignCornerControls() {
     var isMob = window.innerWidth <= 768;
     var padX = isMob ? '14px' : '16px';
@@ -389,51 +390,4 @@
     }
   }
   try { if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot); } catch (e) { console.error('GolbitBrain:', e); }
-
-  /* --- پویاسازی فقط برای کپسول تعداد افراد آنلاین (بدون تغییر در «آنلاین لحظه‌ای» یا چیدمان) --- */
-  (function initDynamicUsersCapsule() {
-    var styleId = 'gb-users-capsule-fx';
-    if (!document.getElementById(styleId)) {
-      var st = document.createElement('style');
-      st.id = styleId;
-      st.textContent =
-        '@keyframes gbUsersPulse{0%,100%{box-shadow:0 0 6px rgba(56,189,248,.18),inset 0 0 6px rgba(56,189,248,.06);border-color:rgba(56,189,248,.38)}50%{box-shadow:0 0 14px rgba(56,189,248,.46),inset 0 0 10px rgba(56,189,248,.16);border-color:rgba(125,211,252,.78)}}' +
-        '@keyframes gbUsersShimmer{0%{transform:translateX(160%) skewX(-20deg)}28%,100%{transform:translateX(-240%) skewX(-20deg)}}' +
-        '@keyframes gbUsersBump{0%{transform:scale(1)}40%{transform:scale(1.14);box-shadow:0 0 18px rgba(56,189,248,.7)}100%{transform:scale(1)}}' +
-        '.gb-users-dynamic{position:relative!important;overflow:hidden!important;background:linear-gradient(135deg,rgba(12,74,110,.52),rgba(15,23,42,.86))!important;border:1px solid rgba(56,189,248,.42)!important;animation:gbUsersPulse 3s ease-in-out infinite!important;transition:transform .2s ease!important}' +
-        '.gb-users-dynamic:hover{transform:translateY(-1px)!important}' +
-        '.gb-users-dynamic::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);animation:gbUsersShimmer 5.2s infinite ease-in-out;pointer-events:none}' +
-        '.gb-users-bump{animation:gbUsersBump .55s cubic-bezier(.22,1,.36,1)!important}';
-      document.head.appendChild(st);
-    }
-
-    function updateUsersCapsule() {
-      if (!document.body) return;
-      var nodes = document.body.querySelectorAll('span, div, button, a');
-      for (var i = 0; i < nodes.length; i++) {
-        var el = nodes[i];
-        if (host.contains(el) || el.querySelector('div, p, section, header')) continue;
-        var rect = el.getBoundingClientRect();
-        if (rect.top < 0 || rect.top > 130 || rect.width === 0 || rect.width > 165) continue;
-        var txt = (el.textContent || '').trim();
-        if (!txt || txt.length > 20 || txt.indexOf('آنلاین') < 0) continue;
-        if (!/[0-9۰-۹]/.test(txt) || /لحظه|آفلاین/.test(txt)) continue;
-
-        el.classList.add('gb-users-dynamic');
-        var digits = (txt.match(/[0-9۰-۹]+/) || [''])[0];
-        var prev = el.getAttribute('data-gb-cnt');
-        if (digits && prev !== digits) {
-          el.setAttribute('data-gb-cnt', digits);
-          if (prev) {
-            el.classList.remove('gb-users-bump');
-            void el.offsetWidth;
-            el.classList.add('gb-users-bump');
-          }
-        }
-      }
-    }
-
-    updateUsersCapsule();
-    setInterval(updateUsersCapsule, 1200);
-  })();
 })();

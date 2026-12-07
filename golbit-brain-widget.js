@@ -1,6 +1,4 @@
-/* GOLBIT Brain Widget v2 — وضعیت مغز + دستیار مدیر + مرور چرخه‌ی بازار
-   نصب: کنار index.html بگذار و قبل از </body> این خط را اضافه کن:
-   <script src="golbit-brain-widget.js"></script> */
+/* GOLBIT Brain Widget v3 — وضعیت مغز + دستیار ارشد UI/تنظیمات + مرور چرخه‌ی بازار */
 (function () {
   'use strict';
   if (window.__gbBrain) return; window.__gbBrain = 1;
@@ -20,7 +18,8 @@
     if (!t) return '—'; var s = (t - Date.now()) / 1000; if (s <= 0) return 'به‌زودی';
     return s < 5400 ? fa(s / 60) + ' دقیقه دیگر' : fa(s / 3600, 1) + ' ساعت دیگر';
   };
-  var fv = function (v) { return v === true ? 'روشن' : v === false ? 'خاموش' : v === undefined || v === null ? '—' : String(v); };
+  var fv = function (v) { return v === true ? 'روشن' : v === false ? 'خاموش' : v === undefined || v === null || v === '' ? '—' : String(v); };
+
   function req(method, path, body, key, ms) {
     var c = new AbortController(), tm = setTimeout(function () { c.abort(); }, ms || 9000), h = {};
     if (key) h['X-Key'] = key; if (body) h['Content-Type'] = 'application/json';
@@ -29,8 +28,9 @@
       .catch(function () { clearTimeout(tm); return { s: 0, j: null }; });
   }
 
-  var cfg = { v: -1, brain: {}, css: {} }, appliedCss = {};
+  var cfg = { v: '', brain: {}, page: {}, css: {}, customCss: '', dom: {}, rep: {} }, appliedCss = {};
   var B = function (k, d) { var v = cfg.brain[k]; return v === undefined || v === null ? d : v; };
+  var P = function (k, d) { var v = cfg.page[k]; return v === undefined || v === null ? d : v; };
   var view = 'status', open = false, busy = false, chat = [], prop = null, rows = [], rev = null, statusHtml = '', dot = '#888', timer;
 
   var host = document.createElement('div');
@@ -40,33 +40,106 @@
     '*{box-sizing:border-box}.w{direction:ltr;display:flex;flex-direction:column;align-items:flex-start;color:var(--fg,#e6edf3)}' +
     '.b{width:var(--sz,46px);height:var(--sz,46px);border-radius:50%;border:2px solid var(--c,#888);background:var(--bg,#0d1117);color:var(--fg,#fff);font-size:calc(var(--sz,46px)*.48);cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px #0008;padding:0}' +
     '.b::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--c,#888);opacity:0;animation:p 2.4s infinite}@keyframes p{0%{transform:scale(.85);opacity:.55}100%{transform:scale(1.25);opacity:0}}' +
-    '.p{display:none;direction:rtl;text-align:right;max-height:72vh;overflow:auto;width:310px;max-width:calc(100vw - 28px);margin:0 0 10px;background:var(--bg,#0d1117);border:1px solid var(--bd,#30363d);border-radius:12px;padding:10px;font-size:12.5px;line-height:1.7;box-shadow:0 6px 24px #000a}' +
+    '.p{display:none;direction:rtl;text-align:right;max-height:74vh;overflow:auto;width:var(--w,310px);max-width:calc(100vw - 28px);margin:0 0 10px;background:var(--bg,#0d1117);border:1px solid var(--bd,#30363d);border-radius:12px;padding:10px;font-size:12.5px;line-height:1.7;box-shadow:0 6px 24px #000a}' +
     '.o .p{display:block}.t{display:flex;gap:4px;margin-bottom:8px}.t button{flex:1;padding:5px;border-radius:7px;border:1px solid var(--bd,#30363d);background:transparent;color:var(--mut,#8b949e);cursor:pointer;font:inherit}' +
     '.t button.a{background:var(--ac,#58a6ff);color:#fff;border-color:var(--ac,#58a6ff)}h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:center}' +
     '.d{width:10px;height:10px;border-radius:50%;display:inline-block}.r{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--bd,#30363d);padding:3px 0}.r span:first-child{color:var(--mut,#8b949e)}' +
     'svg{display:block;width:100%;height:34px;margin:6px 0 2px}.s{color:var(--mut,#8b949e);font-size:11px}.h{color:var(--ac,#58a6ff);font-size:11.5px;margin-top:8px}' +
-    '.ms{max-height:190px;overflow:auto;margin-bottom:6px}.u,.a2{padding:5px 8px;border-radius:8px;margin:3px 0;max-width:92%}.u{background:var(--ac,#58a6ff);color:#fff;margin-right:auto}.a2{background:var(--bd,#30363d);margin-left:auto}' +
-    '.pc{border:1px solid var(--ac,#58a6ff);border-radius:8px;padding:6px;margin:6px 0}textarea,input{width:100%;margin:4px 0;padding:6px;border-radius:6px;border:1px solid var(--bd,#30363d);background:transparent;color:inherit;font:inherit}' +
+    '.ms{max-height:210px;overflow:auto;margin-bottom:6px}.u,.a2{padding:5px 8px;border-radius:8px;margin:3px 0;max-width:92%}.u{background:var(--ac,#58a6ff);color:#fff;margin-right:auto}.a2{background:var(--bd,#30363d);margin-left:auto}' +
+    '.pc{border:1px solid var(--ac,#58a6ff);border-radius:8px;padding:6px;margin:6px 0;max-height:160px;overflow:auto}textarea,input{width:100%;margin:4px 0;padding:6px;border-radius:6px;border:1px solid var(--bd,#30363d);background:transparent;color:inherit;font:inherit}' +
     'button.k{padding:6px 10px;border-radius:6px;border:0;background:#238636;color:#fff;cursor:pointer;font:inherit;margin:2px 0}button.k.x{background:#6e7681}button.k.u2{background:#9a6700;padding:1px 8px;font-size:11px}.ls{margin:3px 0}' +
     '</style><div class="w" id="w"><div class="p" id="p"><div class="t"><button id="cl" style="flex:0 0 34px">✕</button><button data-v="status">وضعیت</button><button data-v="chat">دستیار</button><button data-v="review">مرور</button></div><div id="c"></div></div><button class="b" id="b" title="مغز GOLBIT">🧠</button></div>';
   var $ = function (id) { return root.getElementById(id); };
   var wrap = $('w');
   var all = function (sel, fn) { Array.prototype.forEach.call(root.querySelectorAll(sel), fn); };
 
+  // ---------- موتور اعمال تم، CSS سفارشی و تغییر متن در کل صفحه ----------
+  var PRESETS = {
+    midnight: 'body{background:#050814!important;color:#e2e8f0!important} [class*="card"],[class*="box"],[class*="panel"]{background:#0b1124!important;border-color:#1e293b!important}',
+    emerald: 'body{background:#04120e!important;color:#ecfdf5!important} [class*="card"],[class*="box"],[class*="panel"]{background:#081f18!important;border-color:#134e4a!important}',
+    gold: 'body{background:#120e05!important;color:#fefce8!important} [class*="card"],[class*="box"],[class*="panel"]{background:#1c1608!important;border-color:#713f12!important}',
+    crimson: 'body{background:#140608!important;color:#fff1f2!important} [class*="card"],[class*="box"],[class*="panel"]{background:#220a0e!important;border-color:#881337!important}',
+    light: 'body{background:#f4f6f8!important;color:#111827!important} [class*="card"],[class*="box"],[class*="panel"]{background:#ffffff!important;color:#111827!important;border-color:#d1d5db!important}'
+  };
+  var origNodes = new WeakMap();
+  var textTimer = null;
+
+  function setStyleTag(id, cssText) {
+    var el = document.getElementById(id);
+    if (!cssText) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('style'); el.id = id; document.head.appendChild(el); }
+    if (el.textContent !== cssText) el.textContent = cssText;
+  }
+
+  function applyTextsNow() {
+    var repObj = cfg.rep || {}, domObj = cfg.dom || {};
+    var pairs = [];
+    Object.keys(repObj).forEach(function (k) {
+      var pts = String(repObj[k] || '').split('=>');
+      if (pts.length === 2 && pts[0].trim() && pts[1].trim()) pairs.push([pts[0].trim(), pts[1].trim()]);
+    });
+    if (document.body) {
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false), nd;
+      while ((nd = w.nextNode())) {
+        var p = nd.parentElement;
+        if (!p || host.contains(p) || /^(SCRIPT|STYLE|TEXTAREA|INPUT|NOSCRIPT)$/.test(p.tagName)) continue;
+        var base = origNodes.has(nd) ? origNodes.get(nd) : nd.nodeValue;
+        if (!origNodes.has(nd) && pairs.length) origNodes.set(nd, base);
+        var next = base;
+        for (var i = 0; i < pairs.length; i++) {
+          if (next.indexOf(pairs[i][0]) >= 0) next = next.split(pairs[i][0]).join(pairs[i][1]);
+        }
+        if (nd.nodeValue !== next) nd.nodeValue = next;
+      }
+    }
+    Object.keys(domObj).forEach(function (sel) {
+      var txt = domObj[sel]; if (!txt) return;
+      try {
+        document.querySelectorAll(sel).forEach(function (el) {
+          if (!host.contains(el) && el.textContent !== txt) el.textContent = txt;
+        });
+      } catch (e) {}
+    });
+  }
+
+  function scheduleTexts() {
+    clearTimeout(textTimer);
+    textTimer = setTimeout(applyTextsNow, 180);
+  }
+
   function applyCfg() {
     var dark = B('theme', 'dark') !== 'light', st = host.style, side = B('side', 'left') === 'right', top = B('vertical', 'bottom') === 'top';
     st.left = st.right = st.top = st.bottom = 'auto';
-    st[side ? 'right' : 'left'] = (+B('offsetX', 14)) + 'px'; st[top ? 'top' : 'bottom'] = 'calc(' + (+B('offsetY', 14)) + 'px + env(safe-area-inset-' + (top ? 'top' : 'bottom') + ',0px))';
-    wrap.style.flexDirection = top ? 'column-reverse' : 'column'; wrap.style.alignItems = side ? 'flex-end' : 'flex-start';
+    st[side ? 'right' : 'left'] = (+B('offsetX', 14)) + 'px';
+    st[top ? 'top' : 'bottom'] = 'calc(' + (+B('offsetY', 14)) + 'px + env(safe-area-inset-' + (top ? 'top' : 'bottom') + ',0px))';
+    wrap.style.flexDirection = top ? 'column-reverse' : 'column';
+    wrap.style.alignItems = side ? 'flex-end' : 'flex-start';
     var set = function (k, v) { wrap.style.setProperty(k, v); };
-    set('--bg', dark ? '#0d1117' : '#ffffff'); set('--fg', dark ? '#e6edf3' : '#1f2328'); set('--bd', dark ? '#30363d' : '#d0d7de');
-    set('--mut', dark ? '#8b949e' : '#656d76'); set('--ac', B('accent', '#58a6ff')); set('--sz', (+B('size', 46)) + 'px');
+    set('--bg', dark ? '#0d1117' : '#ffffff');
+    set('--fg', dark ? '#e6edf3' : '#1f2328');
+    set('--bd', dark ? '#30363d' : '#d0d7de');
+    set('--mut', dark ? '#8b949e' : '#656d76');
+    set('--ac', B('accent', '#58a6ff'));
+    set('--sz', (+B('size', 46)) + 'px');
+    set('--w', (+B('width', 310)) + 'px');
     var hid = B('hidden', false), bt = $('b');
-    bt.textContent = hid ? '' : B('icon', '🧠'); bt.style.opacity = hid ? '.35' : '1';
-    bt.style.width = bt.style.height = hid ? '12px' : ''; bt.style.borderWidth = hid ? '1px' : '';
+    bt.textContent = hid ? '' : B('icon', '🧠');
+    bt.style.opacity = hid ? '.35' : '1';
+    bt.style.width = bt.style.height = hid ? '12px' : '';
+    bt.style.borderWidth = hid ? '1px' : '';
+
     Object.keys(appliedCss).forEach(function (k) { if (!(k in cfg.css)) { document.documentElement.style.removeProperty(k); delete appliedCss[k]; } });
     Object.keys(cfg.css).forEach(function (k) { document.documentElement.style.setProperty(k, cfg.css[k]); appliedCss[k] = 1; });
+
+    var presetCss = PRESETS[P('preset', 'default')] || '';
+    var scale = +P('fontScale', 1);
+    if (scale && scale !== 1) presetCss += ' html{font-size:' + Math.round(scale * 100) + '%!important}';
+    if (P('compact', false)) presetCss += ' *{line-height:1.35!important}';
+    setStyleTag('gb-ai-preset-css', presetCss);
+    setStyleTag('gb-ai-custom-css', cfg.customCss || '');
+    applyTextsNow();
   }
+
   function row(a, b) { return '<div class="r"><span>' + a + '</span><span>' + b + '</span></div>'; }
   function keyForm() { return '<div class="s">برای استفاده، کلید ادمین را یک‌بار وارد کن:</div><input id="ki" type="password" placeholder="ADMIN_KEY"><button class="k" id="kb">ذخیره</button>'; }
   function bindKey() { var kb = $('kb'); if (kb) kb.onclick = function () { var v = $('ki').value.trim(); if (v) { setKey(v); rows = []; rev = null; tick(); show(view); } }; }
@@ -90,14 +163,14 @@
 
   function computeStatus(eng, rs, rl, needKey) {
     var col = '#3fb950', notes = [], ed = eng.j && !eng.j.error ? eng.j : null, st = rs.s === 200 ? rs.j : null;
-    if (!ed && !st) { col = '#f85149'; notes.push('اتصال به سرور (api.sgzco.ir) برقرار نیست؛ اینترنت یا سرور را بررسی کن'); }
+    if (!ed && !st) { col = '#f85149'; notes.push('اتصال به سرور برقرار نیست'); }
     else {
       if (!ed) { col = '#d29922'; notes.push('موتور v14 پاسخ نمی‌دهد'); }
       if (!st) { col = '#d29922'; notes.push(needKey ? 'کلید ادمین لازم است' : 'رادار پاسخ نمی‌دهد'); } else if (st.wsAgeSec > 120) { col = '#d29922'; notes.push('داده‌ی رادار کهنه است'); }
       if (ed && ed.health && ed.health.status === 'DEGRADED') { col = '#d29922'; notes.push('موتور v14: افت کیفیت'); }
     }
     dot = col;
-    var h = '<h4><span>🧠 مغز GOLBIT</span><span class="d" style="background:' + col + '"></span></h4>';
+    var h = '<h4><span>' + esc(B('title', '🧠 مغز GOLBIT')) + '</span><span class="d" style="background:' + col + '"></span></h4>';
     if (notes.length) h += '<div class="s" style="color:#d29922">' + esc(notes.join(' · ')) + '</div>';
     if (ed && B('showEngine', true)) {
       var v = ed.v14 || {}, run = (v.runs || [])[0], n = 0, w = 0, l = 0, hs = ed.health && ed.health.status, hm = { HEALTHY: 'سالم', WARMING_UP: 'در حال گرم‌شدن', DEGRADED: 'افت کیفیت', NO_DB: 'بدون دیتابیس' };
@@ -123,10 +196,10 @@
   function paintStatus() { $('c').innerHTML = statusHtml || '<div class="s">در حال دریافت…</div>'; bindKey(); }
 
   function bubble(m) { return '<div class="' + (m.r === 'u' ? 'u' : 'a2') + '">' + esc(m.t) + '</div>'; }
-  function diffHtml(d) { return d.map(function (x) { return row(esc(x.label), esc(fv(x.old)) + ' ← ' + esc(fv(x.new)).replace(/^/, '')); }).join('').replace(/ ← /g, ' → '); }
+  function diffHtml(d) { return d.map(function (x) { return row(esc(x.label), esc(fv(x.old)) + ' → ' + esc(fv(x.new))); }).join(''); }
   function logHtml() {
     if (!rows.length) return '<div class="s">هنوز تغییری ثبت نشده</div>';
-    return rows.slice(0, 5).map(function (r) {
+    return rows.slice(0, 6).map(function (r) {
       var act = r.status === 'applied' ? '<button class="k u2" data-u="' + r.id + '">برگردان</button>' : '<span class="s">' + (r.status === 'undone' ? 'برگردانده شد' : r.status === 'undo' ? 'برگشت' : '') + '</span>';
       return '<div class="r"><span>' + esc(String(r.msg).slice(0, 32)) + ' · ' + ago(r.t) + '</span><span>' + act + '</span></div>';
     }).join('');
@@ -134,7 +207,7 @@
   function paintChat() {
     var key = getKey(); if (!key) { $('c').innerHTML = keyForm(); bindKey(); return; }
     var keep = $('ci') ? $('ci').value : '';
-    var h = '<div class="ms" id="ms">' + (chat.length ? chat.map(bubble).join('') : '<div class="s">بنویس چه چیزی را عوض کنم؛ مثلاً «آیکون مغز را ببر سمت راست» یا «آستانه‌ی هشدار رادار را ۷۵ کن». هر تغییر اول پیش‌نمایش می‌شود و فقط با تأیید تو اعمال می‌شود.</div>') + '</div>';
+    var h = '<div class="ms" id="ms">' + (chat.length ? chat.map(bubble).join('') : '<div class="s">هر تغییری در تم، رنگ‌بندی، متن‌های صفحه، چیدمان یا تنظیمات می‌خواهی بگو؛ مثلاً «تم کل صفحه را طلایی کن» یا «به‌جای اسکنر فرصت معامله بنویس شکارچی فرصت‌ها».</div>') + '</div>';
     if (prop) h += '<div class="pc"><div class="s">پیش‌نمایش تغییر:</div>' + diffHtml(prop.diff) + '<button class="k" id="pa">✅ تأیید و اعمال</button> <button class="k x" id="pr">✖ لغو</button></div>';
     h += '<textarea id="ci" rows="2" placeholder="دستور خود را بنویس…"></textarea><button class="k" id="cs">' + (busy ? 'در حال فکر کردن…' : 'ارسال') + '</button>';
     h += '<div class="h">تغییرات اخیر</div>' + logHtml();
@@ -151,7 +224,7 @@
       else if (r.j) {
         chat.push({ r: 'a', t: r.j.reply || '—' }); prop = r.j.proposal || null;
         if (r.j.rejected && r.j.rejected.length) chat.push({ r: 'a', t: 'این موارد پذیرفته نشد: ' + r.j.rejected.map(function (x) { return x.key + ' (' + x.err + ')'; }).join('، ') });
-      } else chat.push({ r: 'a', t: r.s === 0 ? 'اتصال به سرور برقرار نیست؛ اینترنت یا روشن بودن سرور را بررسی کن.' : 'سرور پاسخ نامعتبر داد (کد ' + r.s + ').' });
+      } else chat.push({ r: 'a', t: r.s === 0 ? 'اتصال به سرور برقرار نیست.' : 'سرور پاسخ نامعتبر داد (کد ' + r.s + ').' });
       paintChat();
     });
   }
@@ -160,7 +233,8 @@
     req('POST', '/radar/copilot/' + kind, { id: id }, getKey(), 15000).then(function (r) {
       busy = false; prop = null;
       chat.push({ r: 'a', t: kind === 'apply' ? (r.j && r.j.ok ? 'اعمال شد ✅ — برای برگشت از «تغییرات اخیر» استفاده کن.' : 'اعمال نشد: ' + ((r.j && r.j.error) || 'خطا')) : 'لغو شد.' });
-      if (kind === 'apply') { refreshCfg(); } loadLog();
+      if (kind === 'apply') refreshCfg();
+      loadLog();
     });
   }
   function undo(id) { req('POST', '/radar/copilot/undo', { id: id }, getKey(), 15000).then(function (r) { chat.push({ r: 'a', t: r.j && r.j.ok ? 'برگردانده شد ↩️' : 'برگشت ممکن نشد: ' + ((r.j && r.j.error) || 'خطا') }); refreshCfg(); loadLog(); }); }
@@ -202,6 +276,14 @@
       });
   }
   function loop() { clearTimeout(timer); timer = setTimeout(function () { if (!document.hidden) tick(); loop(); }, 1000 * (open ? +B('refreshOpenSec', 15) : +B('refreshClosedSec', 45))); }
-  function boot() { document.body.appendChild(host); applyCfg(); tick(); loop(); }
+  function boot() {
+    document.body.appendChild(host);
+    applyCfg(); tick(); loop();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function () {
+        if ((cfg.rep && Object.keys(cfg.rep).length) || (cfg.dom && Object.keys(cfg.dom).length)) scheduleTexts();
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
   try { if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot); } catch (e) { console.error('GolbitBrain:', e); }
 })();

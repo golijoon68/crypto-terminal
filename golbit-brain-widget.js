@@ -390,7 +390,7 @@
     }
   }
   try { if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot); } catch (e) { console.error('GolbitBrain:', e); }
-/* --- استایل پویا و بدون دستکاری متن برای نشانگرهای آنلاین --- */
+/* --- استایل پویا و چیدمان عمودی (زیر هم) برای نشانگرهای آنلاین --- */
 (function initDynamicOnlineBadges() {
   var styleId = 'gb-dynamic-online-badges';
   if (!document.getElementById(styleId)) {
@@ -400,7 +400,9 @@
       '@keyframes gbLiveGlow{0%,100%{box-shadow:0 0 6px rgba(16,185,129,.22),inset 0 0 6px rgba(16,185,129,.08);border-color:rgba(16,185,129,.42)}50%{box-shadow:0 0 14px rgba(16,185,129,.52),inset 0 0 10px rgba(16,185,129,.18);border-color:rgba(52,211,153,.8)}}' +
       '@keyframes gbShimmer{0%{transform:translateX(160%) skewX(-20deg)}30%,100%{transform:translateX(-240%) skewX(-20deg)}}' +
       '@keyframes gbCountBump{0%{transform:scale(1)}40%{transform:scale(1.13);box-shadow:0 0 16px rgba(56,189,248,.65)}100%{transform:scale(1)}}' +
-      '.gb-badge-live,.gb-badge-users{position:relative!important;overflow:hidden!important;display:inline-flex!important;align-items:center!important;gap:5px!important;padding:3px 9px!important;border-radius:999px!important;font-size:11.5px!important;line-height:1.3!important;white-space:nowrap!important;transition:transform .2s ease!important}' +
+      '.gb-badges-stack{display:inline-flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;gap:5px!important}' +
+      '.gb-badge-live,.gb-badge-users{position:relative!important;overflow:hidden!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;padding:3px 10px!important;border-radius:999px!important;font-size:11px!important;line-height:1.3!important;white-space:nowrap!important;transition:transform .2s ease!important}' +
+      '.gb-badges-stack .gb-badge-live,.gb-badges-stack .gb-badge-users{width:100%!important}' +
       '.gb-badge-live{background:linear-gradient(135deg,rgba(6,78,59,.48),rgba(15,23,42,.82))!important;border:1px solid rgba(16,185,129,.45)!important;color:#a7f3d0!important;animation:gbLiveGlow 2.6s ease-in-out infinite!important}' +
       '.gb-badge-users{background:linear-gradient(135deg,rgba(12,74,110,.52),rgba(15,23,42,.85))!important;border:1px solid rgba(56,189,248,.42)!important;color:#bae6fd!important;box-shadow:0 0 10px rgba(56,189,248,.16)!important}' +
       '.gb-badge-live::after,.gb-badge-users::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:gbShimmer 5s infinite ease-in-out;pointer-events:none}' +
@@ -411,20 +413,24 @@
   function enhanceBadges() {
     if (!document.body) return;
     var nodes = document.body.querySelectorAll('span, div, button, a');
+    var liveEl = null, usersEl = null;
+
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (host.contains(el) || el.querySelector('div, p, section, header')) continue;
       var rect = el.getBoundingClientRect();
-      if (rect.top < 0 || rect.top > 130 || rect.width === 0 || rect.width > 165) continue;
+      if (rect.top < 0 || rect.top > 140 || rect.width === 0 || rect.width > 165) continue;
       var txt = (el.textContent || '').trim();
       if (!txt || txt.length > 22 || txt.indexOf('آنلاین') < 0) continue;
 
       if (/لحظه[\s\u200c]*ای/.test(txt) && !/[0-9۰-۹]/.test(txt)) {
         el.classList.remove('gb-badge-users');
         el.classList.add('gb-badge-live');
+        liveEl = el;
       } else if (/[0-9۰-۹]/.test(txt) && !/لحظه/.test(txt)) {
         el.classList.remove('gb-badge-live');
         el.classList.add('gb-badge-users');
+        usersEl = el;
         var digits = (txt.match(/[0-9۰-۹]+/) || [''])[0];
         var prev = el.getAttribute('data-gb-cnt');
         if (digits && prev !== digits) {
@@ -435,6 +441,20 @@
             el.classList.add('gb-cnt-bump');
           }
         }
+      }
+    }
+
+    if (liveEl && usersEl) {
+      var box = liveEl.parentElement;
+      while (box && box !== document.body && !box.contains(usersEl)) {
+        box = box.parentElement;
+      }
+      if (box && box !== document.body && box.tagName !== 'HEADER' && box.getBoundingClientRect().width < 260 && (box.textContent || '').trim().length < 60) {
+        box.classList.add('gb-badges-stack');
+        Array.prototype.forEach.call(box.children, function (ch) {
+          if (ch === liveEl || ch.contains(liveEl)) ch.style.setProperty('order', '1', 'important');
+          else if (ch === usersEl || ch.contains(usersEl)) ch.style.setProperty('order', '2', 'important');
+        });
       }
     }
   }

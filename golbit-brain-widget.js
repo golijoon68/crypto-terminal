@@ -1,4 +1,4 @@
-/* GOLBIT Brain Widget v4 — آیکون پایدار + اسکنر زنده صفحه برای دستیار هوش مصنوعی */
+/* GOLBIT Brain Widget v5 — تراز واکنش‌گرای آیکون مغز و دکمه مدیر در موبایل و دسکتاپ */
 (function () {
   'use strict';
   if (window.__gbBrain) return; window.__gbBrain = 1;
@@ -38,11 +38,11 @@
   var view = 'status', open = false, busy = false, chat = [], prop = null, rows = [], rev = null, statusHtml = '', dot = '#3fb950', timer;
 
   var host = document.createElement('div');
-  host.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147483000;direction:rtl;font-family:inherit';
+  host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483000;direction:rtl;font-family:inherit';
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML = '<style>' +
-    '*{box-sizing:border-box}.w{direction:ltr;display:flex;flex-direction:column;align-items:flex-start;color:var(--fg,#e6edf3)}' +
-    '.b{width:var(--sz,46px);height:var(--sz,46px);border-radius:50%;border:2px solid var(--c,#3fb950);background:#161b22;color:#ffffff;font-size:22px;line-height:1;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 14px rgba(0,0,0,.65);padding:0}' +
+    '*{box-sizing:border-box}.w{direction:ltr;display:flex;flex-direction:column;align-items:flex-end;color:var(--fg,#e6edf3)}' +
+    '.b{width:var(--sz,46px);height:var(--sz,46px);border-radius:50%;border:2px solid var(--c,#3fb950);background:#161b22;color:#ffffff;font-size:calc(var(--sz,46px)*.46);line-height:1;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 14px rgba(0,0,0,.65);padding:0}' +
     '.b::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--c,#3fb950);opacity:0;animation:p 2.4s infinite}@keyframes p{0%{transform:scale(.85);opacity:.55}100%{transform:scale(1.25);opacity:0}}' +
     '.p{display:none;direction:rtl;text-align:right;max-height:74vh;overflow:auto;width:var(--w,320px);max-width:calc(100vw - 28px);margin:0 0 10px;background:var(--bg,#0d1117);border:1px solid var(--bd,#30363d);border-radius:12px;padding:10px;font-size:12.5px;line-height:1.7;box-shadow:0 6px 24px #000a}' +
     '.o .p{display:block}.t{display:flex;gap:4px;margin-bottom:8px}.t button{flex:1;padding:5px;border-radius:7px;border:1px solid var(--bd,#30363d);background:transparent;color:var(--mut,#8b949e);cursor:pointer;font:inherit}' +
@@ -57,7 +57,6 @@
   var wrap = $('w');
   var all = function (sel, fn) { Array.prototype.forEach.call(root.querySelectorAll(sel), fn); };
 
-  // ---------- اسکن زنده ساختار صفحه برای ارسال به هوش مصنوعی ----------
   function scanPageContext() {
     var cssVars = {}, classSet = {}, textList = [], textSeen = {};
     try {
@@ -120,6 +119,33 @@
     if (el.textContent !== cssText) el.textContent = cssText;
   }
 
+  // تراز کردن دکمه «مدیر» گوشه پایین سمت چپ و افزودن فاصله امن به پایین صفحه
+  function alignCornerControls() {
+    var isMob = window.innerWidth <= 768;
+    var padX = isMob ? '14px' : '16px';
+    var padY = isMob ? '14px' : '16px';
+    if (document.body) {
+      var btns = document.body.querySelectorAll('button, a, div[role="button"]');
+      for (var i = 0; i < btns.length; i++) {
+        var el = btns[i];
+        if (host.contains(el)) continue;
+        var txt = (el.textContent || '').trim();
+        if (txt.indexOf('مدیر') >= 0 && txt.length <= 16) {
+          var cs = window.getComputedStyle(el);
+          if (cs.position === 'fixed') {
+            el.style.setProperty('left', padX, 'important');
+            el.style.setProperty('bottom', padY, 'important');
+            el.style.setProperty('z-index', '2147482900', 'important');
+          }
+        }
+      }
+    }
+    setStyleTag('gb-corner-safe-css',
+      '@media (max-width:768px){body{padding-bottom:74px!important}}' +
+      '@media (min-width:769px){body{padding-bottom:56px!important}}'
+    );
+  }
+
   function applyTextsNow() {
     var repObj = cfg.rep || {}, domObj = cfg.dom || {};
     var pairs = [];
@@ -163,14 +189,25 @@
 
   function scheduleTexts() {
     clearTimeout(textTimer);
-    textTimer = setTimeout(applyTextsNow, 180);
+    textTimer = setTimeout(function () {
+      applyTextsNow();
+      alignCornerControls();
+    }, 180);
   }
 
   function applyCfg() {
-    var dark = B('theme', 'dark') !== 'light', st = host.style, side = B('side', 'left') === 'right', top = B('vertical', 'bottom') === 'top';
+    var isMob = window.innerWidth <= 768;
+    var dark = B('theme', 'dark') !== 'light', st = host.style, side = B('side', 'right') === 'right', top = B('vertical', 'bottom') === 'top';
     st.left = st.right = st.top = st.bottom = 'auto';
-    st[side ? 'right' : 'left'] = (+B('offsetX', 14)) + 'px';
-    st[top ? 'top' : 'bottom'] = 'calc(' + (+B('offsetY', 14)) + 'px + env(safe-area-inset-' + (top ? 'top' : 'bottom') + ',0px))';
+
+    var rawX = +B('offsetX', 16);
+    var rawY = +B('offsetY', 16);
+    var ox = isMob ? Math.min(rawX, 14) : Math.max(rawX, 16);
+    var oy = isMob ? 14 : Math.max(rawY, 16);
+
+    st[side ? 'right' : 'left'] = ox + 'px';
+    st[top ? 'top' : 'bottom'] = top ? ('calc(' + oy + 'px + env(safe-area-inset-top,0px))') : (oy + 'px');
+
     wrap.style.flexDirection = top ? 'column-reverse' : 'column';
     wrap.style.alignItems = side ? 'flex-end' : 'flex-start';
     var set = function (k, v) { wrap.style.setProperty(k, v); };
@@ -179,7 +216,10 @@
     set('--bd', dark ? '#30363d' : '#d0d7de');
     set('--mut', dark ? '#8b949e' : '#656d76');
     set('--ac', B('accent', '#58a6ff'));
-    set('--sz', (+B('size', 46)) + 'px');
+
+    var baseSz = +B('size', 46);
+    var effSz = isMob ? Math.min(baseSz, 42) : baseSz;
+    set('--sz', effSz + 'px');
     set('--w', (+B('width', 320)) + 'px');
 
     var hid = B('hidden', false) === true, bt = $('b');
@@ -199,6 +239,7 @@
     setStyleTag('gb-ai-preset-css', presetCss);
     setStyleTag('gb-ai-custom-css', cfg.customCss || '');
     applyTextsNow();
+    alignCornerControls();
   }
 
   function row(a, b) { return '<div class="r"><span>' + a + '</span><span>' + b + '</span></div>'; }
@@ -268,7 +309,7 @@
   function paintChat() {
     var key = getKey(); if (!key) { $('c').innerHTML = keyForm(); bindKey(); return; }
     var keep = $('ci') ? $('ci').value : '';
-    var h = '<div class="ms" id="ms">' + (chat.length ? chat.map(bubble).join('') : '<div class="s">هر تغییری در رنگ، تم، متن‌های صفحه یا تنظیمات می‌خواهی بگو؛ مثلا «رنگ کارت‌ها را آبی تیره کن» یا «به‌جای اسکنر فرصت معامله بنویس شکارچی فرصت».</div>') + '</div>';
+    var h = '<div class="ms" id="ms">' + (chat.length ? chat.map(bubble).join('') : '<div class="s">هر تغییری در رنگ، تم، متن‌های صفحه یا تنظیمات می‌خواهی بگو.</div>') + '</div>';
     if (prop) h += '<div class="pc"><div class="s">پیش‌نمایش تغییر:</div>' + diffHtml(prop.diff) + '<button class="k" id="pa">\u2705 تایید و اعمال</button> <button class="k x" id="pr">\u2716 لغو</button></div>';
     h += '<textarea id="ci" rows="2" placeholder="دستور خود را بنویس..."></textarea><button class="k" id="cs">' + (busy ? 'در حال بررسی صفحه...' : 'ارسال') + '</button>';
     h += '<div class="h">تغییرات اخیر</div>' + logHtml();
@@ -341,9 +382,10 @@
   function boot() {
     document.body.appendChild(host);
     applyCfg(); tick(); loop();
+    window.addEventListener('resize', applyCfg);
     if (typeof MutationObserver !== 'undefined') {
       new MutationObserver(function () {
-        if ((cfg.rep && Object.keys(cfg.rep).length) || (cfg.dom && Object.keys(cfg.dom).length)) scheduleTexts();
+        scheduleTexts();
       }).observe(document.body, { childList: true, subtree: true });
     }
   }

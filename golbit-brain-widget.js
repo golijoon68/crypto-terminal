@@ -34,7 +34,7 @@
   var view = 'status', open = false, busy = false, chat = [], prop = null, rows = [], rev = null, statusHtml = '', dot = '#888', timer;
 
   var host = document.createElement('div');
-  host.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147483000;direction:rtl;font-family:inherit';
+  host.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147483000;direction:rtl;font-family:inherit';
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML = '<style>' +
     '*{box-sizing:border-box}.w{direction:ltr;display:flex;flex-direction:column;align-items:flex-start;color:var(--fg,#e6edf3)}' +
